@@ -180,9 +180,75 @@ body{font-family:"Microsoft YaHei","微软雅黑",sans-serif;background:#f0f2f5;
 .exam-complete h2{font-size:22px;margin-bottom:8px}
 .exam-complete .big-score{font-size:48px;font-weight:800;background:linear-gradient(135deg,#667eea,#764ba2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
 
+
+/* ===== 开屏准入密码 ===== */
+#gateOverlay{position:fixed;inset:0;z-index:2147483647;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;padding:20px}
+#gateCard{background:#fff;border-radius:18px;padding:36px 32px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.28)}
+#gateIcon{font-size:40px;line-height:1;margin-bottom:14px}
+#gateCard h2{font-size:20px;color:#333;margin-bottom:8px}
+#gateCard p{font-size:13px;color:#888;margin-bottom:20px}
+#gateInput{width:100%;padding:12px 14px;border:2px solid #e0e0e0;border-radius:10px;font-size:16px;outline:none;text-align:center;letter-spacing:2px;transition:border-color .2s}
+#gateInput:focus{border-color:#667eea}
+#gateBtn{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+#gateBtn:active{transform:scale(.98)}
+#gateMsg{margin-top:12px;font-size:13px;color:#e74c3c;min-height:18px}
+@keyframes gateShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.gate-shake{animation:gateShake .3s}
 </style>
 </head>
 <body>
+<!-- ===== 开屏准入密码 ===== -->
+<div id="gateOverlay">
+  <div id="gateCard">
+    <div id="gateIcon">🔒</div>
+    <h2>计算机基础 · 互动答题系统</h2>
+    <p>请输入准入密码后进入</p>
+    <input id="gateInput" type="password" autocomplete="off" placeholder="请输入密码" aria-label="准入密码">
+    <button id="gateBtn" type="button">进 入</button>
+    <div id="gateMsg"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var overlay=document.getElementById('gateOverlay');
+  var card=document.getElementById('gateCard');
+  var input=document.getElementById('gateInput');
+  var btn=document.getElementById('gateBtn');
+  var msg=document.getElementById('gateMsg');
+  var KEY='exam_gate_ok';
+  var HASH='631faefcc1ce62b7e12ee0d343077808efc89c60c9b81cabd34140d1dafe3349';
+  function unlock(){ overlay.style.display='none'; document.body.style.overflow=''; }
+  try{ if(sessionStorage.getItem(KEY)==='1'){ unlock(); return; } }catch(e){}
+  document.body.style.overflow='hidden';
+  function hex(buf){ return Array.from(new Uint8Array(buf)).map(function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }
+  function digest(text){
+    if(window.crypto && crypto.subtle && crypto.subtle.digest && window.TextEncoder){
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(hex);
+    }
+    return Promise.resolve(null);
+  }
+  function success(){ try{ sessionStorage.setItem(KEY,'1'); }catch(e){} unlock(); }
+  function fail(){
+    msg.textContent='密码错误，请重试';
+    input.value='';
+    input.focus();
+    card.classList.remove('gate-shake');
+    void card.offsetWidth;
+    card.classList.add('gate-shake');
+  }
+  function check(){
+    var v=input.value.trim();
+    if(!v){ msg.textContent='请输入密码'; input.focus(); return; }
+    digest(v).then(function(h){
+      if((h!==null && h===HASH) || (h===null && btoa(v)==='c2R1anNzdw==')){ success(); }
+      else { fail(); }
+    }).catch(function(){ msg.textContent='校验失败，请刷新重试'; });
+  }
+  btn.addEventListener('click', check);
+  input.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); check(); } });
+  setTimeout(function(){ try{ input.focus(); }catch(e){} }, 120);
+})();
+</script>
 <div class="container">
 <div class="header">
 <div><h1>💻 计算机基础 · 互动答题系统</h1><div class="sub">共 <b>70</b> 套 · <b>8730</b> 题 · 满分150分/套</div></div>
